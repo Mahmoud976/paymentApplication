@@ -72,7 +72,7 @@ EN_cardError_t getCardPAN(ST_cardData_t* cardData)
 	fseek(stdin, 0, SEEK_END);
 	  scanf("%lld",&cardData->PAN);
 	  char arr[20]={'0'};
-	  intToStrc(cardData->PAN,arr,20);
+	  intToStrc(cardData->PAN,arr);
 	 // printf("pin :%lld\n", cardData->PAN);
 	  memcpy(cardData->primaryAccountNumber, arr, 20);
 	 // printf("card:%s\n", cardData->primaryAccountNumber);
