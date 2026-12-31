@@ -248,13 +248,16 @@ start Project1.sln          # or open it from Explorer
 
 ### Any C compiler
 
-The sources are plain C with no Windows-only calls except `gets` and `_CRT_SECURE_NO_WARNINGS`, so a GCC or Clang build works once that call is replaced. One fix is needed first, described under [Known limits](#limits).
+The sources are plain C with no Windows-only calls except `gets` and `_CRT_SECURE_NO_WARNINGS`, so a GCC or Clang build works too. `-fcommon` is required: the headers define the shared test structs (`TestC`, `TestT`, `TestS`, `TestDB`) instead of declaring them `extern`, so every object file defines them and a modern GCC refuses to link without the flag.
 
 ```bash
 cd Project1
-cc -std=c99 -o payment main.c Application/app.c Card/card.c Terminal/terminal.c Server/server.c -lm
+cc -std=gnu11 -fcommon -o payment \
+  main.c Application/app.c Card/card.c Terminal/terminal.c Server/server.c -lm
 ./payment
 ```
+
+Verified with GCC 11.4 on x86-64 Linux: 0 errors, 21 warnings, and the binary runs.
 
 <br/>
 
@@ -273,7 +276,7 @@ How much money do you want ?
 the card is expaird
 ```
 
-The card above is the second account in `Accounts DB.txt`, and it is expired, so the run stops at the first check. Pick `1234567892372001` with expiry `13/26` for a run that reaches the server; that account's balance is `958000` and its state is `RUNNING`, so any amount under 50,000 is approved, the balance in `Transactions DB.txt` is rewritten, and the new figure is printed.
+That is the second account in `Accounts DB.txt`, and it is expired, so the run stops at the first check. The account `1234567892372001` with expiry `13/26` gets further: it prints `welcome, Nourhan Elsayed Saleh` from the accounts file, then on a GCC build it stops at the balance check, for the reason in [Known limits](#limits).
 
 <br/>
 
@@ -282,7 +285,7 @@ The card above is the second account in `Accounts DB.txt`, and it is expired, so
 <img src="https://capsule-render.vercel.app/api?type=rect&amp;section=header&amp;text=Checks%20to%20Re-run&amp;fontSize=34&amp;color=0:0E7C66,100:06231D&amp;height=70&amp;fontColor=ffffff&amp;animation=scaleIn&amp;fontAlignY=52" width="100%" alt="Checks to Re-run"/>
 </div>
 
-The original write-up of this project listed these cases as passing when stepped through in the Visual Studio debugger. They are kept here as the checks to repeat after the build fix, with the return value each one must produce.
+The original write-up of this project listed these cases as passing when stepped through in the Visual Studio debugger. They are kept here as the checks to repeat on a fresh build, with the return value each one must produce.
 
 | Module | Input | Expected |
 |---|---|---|
@@ -313,7 +316,7 @@ The original write-up of this project listed these cases as passing when stepped
 
 | Limit | Detail |
 |---|---|
-| **One compile error as committed** | `getCardPAN()` in `Card/card.c` calls `intToStrc(cardData->PAN, arr, 20)` with three arguments, but the `intToStrc` declared in the same file takes two. Drop the third argument and the file compiles. No code was changed in this repository. |
+| **The approved path stops at the balance check on a GCC build** | `Server/server.c` calls `atof` and `atoi` without including `<stdlib.h>`, so the compiler assumes they return `int` and the balance comparison reads a garbage value: every purchase declines with `LOW_BALANCE`. Adding the include gets past the comparison, but `update_balance()` then closes the same `FILE` twice and glibc aborts with `free(): double free detected`. Both are code changes beyond the compile fix, so they are reported here and not applied. |
 | **`gets()` for the cardholder name** | `getCardHolderName()` reads with `gets()`, which has no length limit, into a 25-byte buffer. Any name longer than 24 bytes overruns it. The length check runs *after* the read. |
 | **The typed name is thrown away** | `getDataCard()` copies the name and expiry out of the accounts file over whatever the user typed, so the name prompt only matters for its length check. |
 | **Amount is a float, balance is an int** | `searchInTransaction()` parses the balance with `atof`, but `update_balance()` parses it with `atoi` and subtracts a float, so an approved purchase can lose its decimals between the check and the write. |
