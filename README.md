@@ -270,7 +270,7 @@ An approved transaction, on the first account in `Accounts DB.txt` (balance 958,
 
 ```text
 $ printf 'Mahmoud mohammed saleh\n13/26\n1234567892372001\n2000\n' | ./payment
-enter your name :enter your expierd date:enter your PAN :welcome, Nourhan Elsayed  Saleh
+enter your name :enter your expierd date:enter your PAN :welcome, Test User
 How much money do you want ?
 your balance is:956000
 
@@ -280,7 +280,7 @@ Transaction Date     : 31/12/2026
 Transaction Amount   : 2000.000000
 Transaction State    : RUNNING
 Terminal Max Amount  : 50000.000000
-Cardholder Name      : Nourhan Elsayed  Saleh
+Cardholder Name      : Test User
 PAN                  : 1234567892372001
 Card Expiration Date : 13/26
 #################################
