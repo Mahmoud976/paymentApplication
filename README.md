@@ -257,7 +257,7 @@ cc -std=gnu11 -fcommon -o payment \
 ./payment
 ```
 
-Verified with GCC 11.4 on x86-64 Linux: 0 errors, 21 warnings, and the binary runs.
+Verified with GCC 11.4 on x86-64 Linux: 0 errors, 19 warnings, and the binary runs.
 
 <br/>
 
@@ -266,17 +266,37 @@ Verified with GCC 11.4 on x86-64 Linux: 0 errors, 21 warnings, and the binary ru
 <img src="https://capsule-render.vercel.app/api?type=rect&amp;section=header&amp;text=A%20Recorded%20Run&amp;fontSize=34&amp;color=0:0E7C66,100:06231D&amp;height=70&amp;fontColor=ffffff&amp;animation=scaleIn&amp;fontAlignY=52" width="100%" alt="A Recorded Run"/>
 </div>
 
+An approved transaction, on the first account in `Accounts DB.txt` (balance 958,000, state `RUNNING`, expiry `13/26`), for 2,000:
+
 ```text
-enter your name :Mahmoud mohammed saleh
-enter your expierd date:02/22
-enter your PAN :1234567891120010
-welcome, Mahmoud mohammed saleh
+$ printf 'Mahmoud mohammed saleh\n13/26\n1234567892372001\n2000\n' | ./payment
+enter your name :enter your expierd date:enter your PAN :welcome, Nourhan Elsayed  Saleh
 How much money do you want ?
-2000
-the card is expaird
+your balance is:956000
+
+################################
+Transaction Sequence : 2
+Transaction Date     : 31/12/2026
+Transaction Amount   : 2000.000000
+Transaction State    : RUNNING
+Terminal Max Amount  : 50000.000000
+Cardholder Name      : Nourhan Elsayed  Saleh
+PAN                  : 1234567892372001
+Card Expiration Date : 13/26
+#################################
+***********************************
 ```
 
-That is the second account in `Accounts DB.txt`, and it is expired, so the run stops at the first check. The account `1234567892372001` with expiry `13/26` gets further: it prints `welcome, Nourhan Elsayed Saleh` from the accounts file, then on a GCC build it stops at the balance check, for the reason in [Known limits](#limits).
+The balance in `Transactions DB.txt` becomes `956000    ,RUNNING   ,1234567892372001`. The prompts run together on one line because the program prints no newline after each prompt; the text above is the real output.
+
+Each decline stops at its own check, with the message from `appStart()`:
+
+| Input | Output | Exit |
+|---|---|---|
+| card `1234567891120011`, expiry `03/23` | `the card is expaird` | 1 |
+| amount 60,000 against the 50,000 ceiling | `You have exceeded the maximum limit` | 1 |
+| PAN `9999999999999999`, not in the accounts file | `the Account not found` | 1 |
+| amount above the stored balance | `Your balance is not enough` | 1 |
 
 <br/>
 
@@ -316,7 +336,6 @@ The original write-up of this project listed these cases as passing when stepped
 
 | Limit | Detail |
 |---|---|
-| **The approved path stops at the balance check on a GCC build** | `Server/server.c` calls `atof` and `atoi` without including `<stdlib.h>`, so the compiler assumes they return `int` and the balance comparison reads a garbage value: every purchase declines with `LOW_BALANCE`. Adding the include gets past the comparison, but `update_balance()` then closes the same `FILE` twice and glibc aborts with `free(): double free detected`. Both are code changes beyond the compile fix, so they are reported here and not applied. |
 | **`gets()` for the cardholder name** | `getCardHolderName()` reads with `gets()`, which has no length limit, into a 25-byte buffer. Any name longer than 24 bytes overruns it. The length check runs *after* the read. |
 | **The typed name is thrown away** | `getDataCard()` copies the name and expiry out of the accounts file over whatever the user typed, so the name prompt only matters for its length check. |
 | **Amount is a float, balance is an int** | `searchInTransaction()` parses the balance with `atof`, but `update_balance()` parses it with `atoi` and subtracts a float, so an approved purchase can lose its decimals between the check and the write. |
