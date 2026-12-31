@@ -7,6 +7,7 @@
 #include<stdio.h>
 #include<string.h>
 #include<math.h>
+#include<stdlib.h>
 #include"server.h"
 #include"../Card/card.h"
 #include"../Terminal/terminal.h"
@@ -160,7 +161,6 @@ int searchInTransaction(char ptr[], float amaount, char n)
                    // printf("%f\n", balance);
                     if (balance > amaount)
                     {
-                        fclose(file);
                         return 1;
                     }
                     return 0;
@@ -218,7 +218,6 @@ void update_balance(char ptr[], float amaount)
         fclose(file);
         fclose(file1);
     }
-    fclose(file);
   //  printf("can't found this user");
 }
 int rem()
